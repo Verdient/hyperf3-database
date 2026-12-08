@@ -14,6 +14,8 @@ use TypeError;
 use UnitEnum;
 use Verdient\Hyperf3\Database\Builder\SoftDeleteBuilderInterface;
 use Verdient\Hyperf3\Database\Collection;
+use Verdient\Hyperf3\Database\ColumnManager;
+use Verdient\Hyperf3\Database\Model\Annotation\Bytea;
 use Verdient\Hyperf3\Database\Model\Annotation\Int1;
 use Verdient\Hyperf3\Database\Model\Annotation\Int2;
 use Verdient\Hyperf3\Database\Model\Annotation\Int3;
@@ -72,7 +74,7 @@ class Utils
 
         $data = $model->getAttributes();
 
-        $serializedData = static::serialize($modelClass, $data);
+        $bindings = static::prepareWriteBindings($modelClass, static::serialize($modelClass, $data));
 
         $query = $model
             ->query()
@@ -82,12 +84,12 @@ class Utils
         if ($autoIncrementPrimaryKey && $autoIncrementPrimaryKey->property->getValue($model) === null) {
             $autoIncrementPrimaryKeyValue = $autoIncrementPrimaryKey
                 ->property
-                ->deserialize($query->insertGetId($serializedData));
+                ->deserialize($query->insertGetId($bindings));
             $autoIncrementPrimaryKeyName = $autoIncrementPrimaryKey->property->name;
             $data[$autoIncrementPrimaryKeyName] = $autoIncrementPrimaryKeyValue;
             $model->setAttribute($autoIncrementPrimaryKeyName, $autoIncrementPrimaryKeyValue);
         } else {
-            $query->insert($serializedData);
+            $query->insert($bindings);
         }
 
         $model->setOriginals($data);
@@ -155,11 +157,9 @@ class Utils
             );
         }
 
-        if (
-            $builder
-            ->toBase()
-            ->update(static::serialize($modelClass, $dirty)) === 1
-        ) {
+        $bindings = static::prepareWriteBindings($modelClass, static::serialize($modelClass, $dirty));
+
+        if ($builder->toBase()->update($bindings) === 1) {
             $model->setOriginals($model->getAttributes());
             return true;
         }
@@ -439,6 +439,82 @@ class Utils
         }
 
         return $result;
+    }
+
+    /**
+     * 转换写入数据中的二进制参数
+     *
+     * @param class-string<ModelInterface> $class 模型类
+     * @param array $values 按列名索引的写入数据
+     *
+     * @author Verdient。
+     */
+    public static function prepareWriteBindings(string $class, array $values): array
+    {
+        $properties = DefinitionManager::get($class)->properties;
+        $propertyNames = $properties->propertyNameMap();
+
+        foreach ($values as $columnName => $value) {
+            $property = $properties->get($propertyNames[$columnName] ?? $columnName);
+
+            if (is_string($value) && $property?->column instanceof Bytea) {
+                $values[$columnName] = self::encodeBytea($value);
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * 转换查询条件中的二进制值
+     *
+     * @param class-string<ModelInterface> $class 模型类
+     * @param string $columnName 列名称
+     * @param mixed $value 条件值
+     *
+     * @author Verdient。
+     */
+    public static function prepareQueryValue(string $class, string $columnName, mixed $value): mixed
+    {
+        if (!is_string($value) && !is_array($value)) {
+            return $value;
+        }
+
+        if (str_contains($columnName, '.')) {
+            [$qualifier, $columnName] = explode('.', $columnName, 2);
+
+            if ($qualifier !== $class::tableName()) {
+                $relation = DefinitionManager::get($class)->properties->get($qualifier)?->relation;
+
+                if (!$relation) {
+                    return $value;
+                }
+
+                $class = $relation->modelClass;
+            }
+        }
+
+        $column = ColumnManager::get($class)[$columnName]->column ?? null;
+
+        if (!$column instanceof Bytea) {
+            return $value;
+        }
+
+        if (is_array($value)) {
+            return array_map(static fn($item) => is_string($item) ? self::encodeBytea($item) : $item, $value);
+        }
+
+        return self::encodeBytea($value);
+    }
+
+    /**
+     * 转换为 PostgreSQL bytea 的十六进制输入格式
+     *
+     * @author Verdient。
+     */
+    private static function encodeBytea(string $value): string
+    {
+        return '\x' . bin2hex($value);
     }
 
     /**

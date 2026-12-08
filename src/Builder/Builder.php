@@ -715,6 +715,10 @@ class Builder implements BuilderInterface
 
         $raw = "$columnPart in ($rawValues)";
 
+        foreach ($columns as $index => $columnName) {
+            $values[$index] = Utils::prepareQueryValue($this->getModelClass(), $columnName, $values[$index]);
+        }
+
         $flattenedValues = [];
 
         for ($i = 0; $i < $count; $i++) {
@@ -781,6 +785,10 @@ class Builder implements BuilderInterface
         $rawValues = implode(', ', array_fill(0, $count, $valuePart));
 
         $raw = "$columnPart not in ($rawValues)";
+
+        foreach ($columns as $index => $columnName) {
+            $values[$index] = Utils::prepareQueryValue($this->getModelClass(), $columnName, $values[$index]);
+        }
 
         $flattenedValues = [];
 

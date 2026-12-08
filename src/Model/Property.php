@@ -14,6 +14,7 @@ use ReflectionEnum;
 use ReflectionProperty;
 use TypeError;
 use UnitEnum;
+use Verdient\Hyperf3\Database\Model\Annotation\Bytea;
 use Verdient\Hyperf3\Database\Model\Annotation\DateTime as AnnotationDateTime;
 use Verdient\Hyperf3\Database\Model\Annotation\Json;
 use Verdient\Hyperf3\Database\Model\Annotation\Relation;
@@ -330,6 +331,10 @@ class Property
     {
         if ($value === null) {
             return null;
+        }
+
+        if ($this->column instanceof Bytea && is_resource($value)) {
+            return stream_get_contents($value, offset: 0);
         }
 
         if ($this->isUnitEnum) {

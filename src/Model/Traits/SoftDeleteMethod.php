@@ -91,7 +91,7 @@ trait SoftDeleteMethod
         $affectedRows = $builder
             ->disablePropertyCompletion()
             ->toBase()
-            ->update($values);
+            ->update(Utils::prepareWriteBindings(static::class, $values));
 
         if ($affectedRows === 1) {
             foreach ($dirtyData as $name => $value) {
@@ -202,7 +202,7 @@ trait SoftDeleteMethod
         $affectedRows = $builder
             ->disablePropertyCompletion()
             ->toBase()
-            ->update($values);
+            ->update(Utils::prepareWriteBindings(static::class, $values));
 
         if ($affectedRows === 1) {
             foreach ($dirtyData as $name => $value) {

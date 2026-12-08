@@ -492,15 +492,17 @@ class ModelsOptimizer
 
                 $builder = $this->getBuilder($modelClass);
 
+                $bindings = Utils::prepareWriteBindings($modelClass, $values);
+
                 foreach (
                     [
-                        (function () use ($builder, $conditionNames, $conditionValues, $values, $count) {
+                        (function () use ($builder, $conditionNames, $conditionValues, $bindings, $count) {
 
                             $affectedRowsCount = $builder
                                 ->disablePropertyCompletion()
                                 ->whereInTuple($conditionNames, $conditionValues)
                                 ->toBase()
-                                ->update($values);
+                                ->update($bindings);
 
                             if ($affectedRowsCount > $count) {
                                 throw new RuntimeException('Update action affected too many rows, expected: ' . $count . ', actual: '  . $affectedRowsCount . '.');
@@ -558,7 +560,7 @@ class ModelsOptimizer
 
                     $payload->attributes[$index] = $data;
 
-                    $payload->values[] = Utils::serialize($modelClass, $data);
+                    $payload->values[] = Utils::prepareWriteBindings($modelClass, Utils::serialize($modelClass, $data));
                 })->bindTo(null);
 
                 $afterActions[] = (function () use ($modelUnit, $index, $payload) {

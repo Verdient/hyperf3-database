@@ -6,6 +6,7 @@ namespace Verdient\Hyperf3\Database\Builder\Statement;
 
 use Override;
 use Verdient\Hyperf3\Database\Builder\BuilderInterface;
+use Verdient\Hyperf3\Database\Model\Utils;
 
 /**
  * Having 检索条件
@@ -50,6 +51,7 @@ class Having extends AbstractStatement
         if (is_string($this->arguments[0])) {
             $arguments = $this->arguments;
             $arguments[0] = $this->toColumnName($builder, $arguments[0]);
+            $arguments[2] = Utils::prepareQueryValue($builder->getModelClass(), $arguments[0], $arguments[2]);
             $this->buildHaving($builder, $method, $arguments);
             return;
         }

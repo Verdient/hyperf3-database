@@ -9,6 +9,7 @@ use Override;
 use Verdient\Hyperf3\Database\Builder\BuilderInterface;
 use Verdient\Hyperf3\Database\Builder\QueryBuilder;
 use Verdient\Hyperf3\Database\Builder\SoftDeleteBuilderInterface;
+use Verdient\Hyperf3\Database\Model\Utils;
 
 /**
  * 检索条件
@@ -79,6 +80,20 @@ class Where extends AbstractStatement
             if (is_string($this->arguments[0])) {
                 $arguments = $this->arguments;
                 $arguments[0] = $this->toColumnName($builder, $arguments[0]);
+                $valueIndex = match ($method) {
+                    'where', 'orWhere' => 2,
+                    'whereIn', 'whereNotIn', 'whereBetween', 'whereNotBetween' => 1,
+                    default => null
+                };
+
+                if ($valueIndex !== null) {
+                    $arguments[$valueIndex] = Utils::prepareQueryValue(
+                        $builder->getModelClass(),
+                        $arguments[0],
+                        $arguments[$valueIndex]
+                    );
+                }
+
                 $this->buildWhere($builder, $method, $arguments);
                 return;
             }

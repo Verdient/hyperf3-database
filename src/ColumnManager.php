@@ -9,6 +9,7 @@ use Hyperf\DbConnection\Connection;
 use Hyperf\DbConnection\Db;
 use Verdient\Hyperf3\Database\Model\Annotation\Bit;
 use Verdient\Hyperf3\Database\Model\Annotation\Boolean;
+use Verdient\Hyperf3\Database\Model\Annotation\Bytea;
 use Verdient\Hyperf3\Database\Model\Annotation\Char;
 use Verdient\Hyperf3\Database\Model\Annotation\Date;
 use Verdient\Hyperf3\Database\Model\Annotation\DateTime;
@@ -495,6 +496,14 @@ SQL;
                 break;
             case 'tsvector':
                 $column = new TsVector(
+                    $data['comment'] ?? '',
+                    $data['nullable'] ?? false,
+                    $data['name'] ?? '',
+                    'string'
+                );
+                break;
+            case 'bytea':
+                $column = new Bytea(
                     $data['comment'] ?? '',
                     $data['nullable'] ?? false,
                     $data['name'] ?? '',
